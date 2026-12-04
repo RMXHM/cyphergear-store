@@ -46,5 +46,13 @@ public/
 
 ## Status
 
-Foundation only. Routing, layout, cart state, local data and compatibility
-helpers are wired up; the individual pages are placeholders for the next phase.
+Phase 1 is implemented. The Home page includes the hero, shop-by-category
+grid, featured products, Forge Lab promotion, curated collections and service
+information. Explore is a working catalogue with search, combined category,
+brand, price and stock filters, sorting, product counts, active filter chips and
+an empty state. Product cards use the local cart context and fall back to a
+styled category illustration when a product image is missing.
+
+Still placeholders: product details, Forge Lab and checkout. Product imagery can
+be added under `public/images/products/` using the paths already stored in
+`src/data/products.js`.
