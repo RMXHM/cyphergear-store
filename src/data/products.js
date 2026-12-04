@@ -20,6 +20,8 @@ export const products = [
     featured: true,
     image: '/images/products/nova-x1-keyboard.jpg',
     shortDescription: 'Hot-swappable 75% board with gasket mounting and per-key RGB.',
+    description:
+      'The Nova X1 packs a full 75% layout into a compact aluminium frame, with gasket mounting that softens every keypress. Hot-swap sockets let you change switches without soldering, and the 4000 mAh battery keeps wireless sessions going for days. Per-key RGB and a rotary volume knob round out a board built for long sessions at the desk.',
     specs: {
       Layout: '75%',
       Switches: 'Hot-swappable linear',
@@ -39,6 +41,8 @@ export const products = [
     badge: null,
     image: '/images/products/vector-pro-mouse.jpg',
     shortDescription: 'Lightweight 58 g shell with a 26K optical sensor.',
+    description:
+      'At 58 g the Vector Pro stays light without feeling hollow. The 26K optical sensor tracks cleanly at high polling rates, while low-friction feet and a flexible cable keep fast flicks predictable. A 70-hour battery and USB-C fast charge cover week-long use.',
     specs: {
       Weight: '58 g',
       Sensor: '26,000 DPI optical',
@@ -60,6 +64,8 @@ export const products = [
     featured: true,
     image: '/images/products/apex-27-4k-monitor.jpg',
     shortDescription: '27-inch IPS panel with 144 Hz refresh and USB-C power delivery.',
+    description:
+      'The Apex 27 pairs a sharp 4K IPS panel with a 144 Hz refresh rate, so text stays crisp and motion stays smooth. USB-C carries video and up to 90 W of power to a laptop over a single cable, and the stand adjusts for height, tilt and pivot.',
     specs: {
       Panel: '27" IPS',
       Resolution: '3840 × 2160',
@@ -80,6 +86,8 @@ export const products = [
     featured: true,
     image: '/images/products/echo-studio-headset.jpg',
     shortDescription: 'Closed-back wireless headset with a detachable broadcast mic.',
+    description:
+      'The Echo Studio is tuned for both ranked matches and voice work. A closed-back design keeps outside noise out, the detachable cardioid mic keeps your voice clean, and the 60-hour battery means charging is a weekend job rather than a daily one.',
     specs: {
       Drivers: '50 mm neodymium',
       Connection: '2.4 GHz / Bluetooth 5.3',
@@ -100,6 +108,8 @@ export const products = [
     featured: true,
     image: '/images/products/forge-rtx-4070-super.jpg',
     shortDescription: '12 GB triple-fan card tuned for 1440p high-refresh gaming.',
+    description:
+      'The Forge RTX 4070 Super is built for 1440p play at high refresh rates. Three fans and a thick heatsink keep temperatures and noise in check, while 12 GB of GDDR6X memory leaves room for modern textures. Three DisplayPort outputs and one HDMI 2.1 port cover multi-monitor and TV setups.',
     specs: {
       Memory: '12 GB GDDR6X',
       'Power draw': '220 W',
@@ -119,6 +129,8 @@ export const products = [
     badge: null,
     image: '/images/products/pulse-850w-psu.jpg',
     shortDescription: 'Fully modular 80+ Gold unit with a quiet 135 mm fan.',
+    description:
+      'The Pulse 850W Gold delivers stable power with 80+ Gold efficiency and a fully modular cable set, so you only install the cables you need. A 135 mm fan stays quiet under load, and the unit is sized for current graphics cards with headroom for future upgrades.',
     specs: {
       Wattage: '850 W',
       Efficiency: '80+ Gold',
@@ -139,6 +151,8 @@ export const products = [
     featured: true,
     image: '/images/products/north-atx-case.jpg',
     shortDescription: 'Airflow-first ATX tower with a walnut front panel.',
+    description:
+      'The North ATX combines a walnut front panel with serious airflow. Two 140 mm fans feed a mesh intake, and the interior fits full-size graphics cards, tall air coolers and up to six drives. Cable routing channels and a tempered-glass side panel keep the build clean.',
     specs: {
       'Form factor': 'ATX mid tower',
       'GPU clearance': '355 mm',
@@ -158,6 +172,8 @@ export const products = [
     badge: null,
     image: '/images/products/nebula-32-ddr5-kit.jpg',
     shortDescription: 'Dual-channel DDR5-6000 kit with low-profile heat spreaders.',
+    description:
+      'A dual-channel 32 GB DDR5-6000 kit aimed at gaming and heavy multitasking. Low-profile heat spreaders clear large air coolers, and EXPO/XMP profiles bring the rated speed up in one step in the BIOS.',
     specs: {
       Capacity: '32 GB (2× 16 GB)',
       Speed: 'DDR5-6000',
@@ -177,6 +193,8 @@ export const products = [
     badge: null,
     image: '/images/products/bastion-ergo-chair.jpg',
     shortDescription: 'Breathable mesh back with adjustable lumbar support and 4D arms.',
+    description:
+      'The Bastion Ergo supports long work and play sessions with a breathable mesh back, adjustable lumbar support and 4D armrests. The seat slides and reclines independently, and the class-4 gas lift is rated for daily use.',
     specs: {
       Upholstery: 'Mesh back, fabric seat',
       Recline: '90–135°',
@@ -196,6 +214,8 @@ export const products = [
     badge: 'New',
     image: '/images/products/atlas-160-standing-desk.jpg',
     shortDescription: 'Electric sit-stand frame with a 160 cm oak-look desktop.',
+    description:
+      'The Atlas 160 is an electric sit-stand desk with a 160 cm oak-look top and a quiet dual-motor frame. Four memory presets switch between sitting and standing heights, and the steel legs carry a full multi-monitor setup without wobble.',
     specs: {
       Size: '160 × 80 cm',
       Height: '72–120 cm',
@@ -215,6 +235,8 @@ export const products = [
     badge: null,
     image: '/images/products/streamcast-usb-mic.jpg',
     shortDescription: 'Cardioid USB-C mic with a zero-latency headphone monitor.',
+    description:
+      'The StreamCast is a cardioid USB-C microphone that works out of the box: plug it in, pick it in your app and record. A zero-latency headphone jack lets you monitor yourself, and the metal body keeps handling noise low during streams.',
     specs: {
       Pattern: 'Cardioid',
       Connection: 'USB-C',
@@ -234,6 +256,8 @@ export const products = [
     badge: null,
     image: '/images/products/visioncam-4k-webcam.jpg',
     shortDescription: '4K webcam with autofocus, HDR and a built-in privacy shutter.',
+    description:
+      'The VisionCam 4K records sharp 4K30 video with autofocus and HDR for uneven room light. A built-in privacy shutter covers the lens when the call ends, and the clip fits monitors and tripods.',
     specs: {
       Resolution: '4K at 30 fps',
       Focus: 'Autofocus',
@@ -253,6 +277,8 @@ export const products = [
     badge: null,
     image: '/images/products/halo-key-light.jpg',
     shortDescription: 'Bi-colour LED panel with a soft diffuser and desk clamp.',
+    description:
+      'A bi-colour LED panel with a soft diffuser that flatters faces without harsh shadows. The desk clamp saves space, and colour temperature and brightness adjust from warm to cool for streaming, calls or late-night work.',
     specs: {
       Output: '1200 lux at 1 m',
       'Colour temp': '3200–6500 K',

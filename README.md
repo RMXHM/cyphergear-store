@@ -46,13 +46,24 @@ public/
 
 ## Status
 
-Phase 1 is implemented. The Home page includes the hero, shop-by-category
-grid, featured products, Forge Lab promotion, curated collections and service
-information. Explore is a working catalogue with search, combined category,
-brand, price and stock filters, sorting, product counts, active filter chips and
-an empty state. Product cards use the local cart context and fall back to a
-styled category illustration when a product image is missing.
+Phase 2 is implemented. The full frontend shopping journey runs against local
+data:
 
-Still placeholders: product details, Forge Lab and checkout. Product imagery can
-be added under `public/images/products/` using the paths already stored in
+- **Home** — hero, shop-by-category grid, featured products, Forge Lab
+  promotion, curated collections and service information.
+- **Explore** — searchable catalogue with combined category, brand, price and
+  stock filters, sorting, counts, active filter chips and an empty state.
+- **Product details** — image gallery with a styled fallback, description,
+  specifications, stock, quantity selector, add-to-cart and related products.
+- **Forge Lab** — guided eight-part PC builder with live totals, a budget
+  indicator, plain-language compatibility feedback and complete builds that can
+  be added to the cart.
+- **Cart and checkout** — quantity controls, item removal, free-delivery
+  threshold, Moroccan delivery form with validation, order review and a
+  simulated confirmation with an order reference.
+
+Everything is still local and frontend-only: no backend, authentication,
+payment gateway or database. The cart persists in `localStorage`; orders are
+simulated in the browser. Product imagery can be added under
+`public/images/products/` using the paths already stored in
 `src/data/products.js`.
