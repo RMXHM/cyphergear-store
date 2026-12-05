@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -14,34 +14,12 @@ import {
 import ProductCard from '../components/products/ProductCard'
 import ProductGallery from '../components/products/ProductGallery'
 import QuantityStepper from '../components/cart/QuantityStepper'
+import LoadingPanel from '../components/common/LoadingPanel'
+import ErrorPanel from '../components/common/ErrorPanel'
+import { api } from '../api/endpoints'
+import { useApiResource } from '../hooks/useApiResource'
 import { useCart } from '../hooks/useCart'
-import { getProductById, products } from '../data/products'
-import {
-  formatPrice,
-  getGroupForProduct,
-  getStockStatus,
-} from '../utils/catalog'
-
-function relatedProducts(product) {
-  const group = getGroupForProduct(product)
-
-  return products
-    .filter((item) => item.id !== product.id)
-    .map((item) => {
-      const itemGroup = getGroupForProduct(item)
-      let rank = 2
-      if (item.category === product.category) rank = 0
-      else if (group && itemGroup?.id === group.id) rank = 1
-      return { item, rank }
-    })
-    .sort(
-      (a, b) =>
-        a.rank - b.rank ||
-        Number(Boolean(b.item.featured)) - Number(Boolean(a.item.featured)),
-    )
-    .slice(0, 4)
-    .map(({ item }) => item)
-}
+import { formatPrice, getGroupForProduct, getStockStatus } from '../utils/catalog'
 
 function ProductDetails() {
   const { id } = useParams()
@@ -50,7 +28,10 @@ function ProductDetails() {
 }
 
 function ProductDetailsView({ id }) {
-  const product = getProductById(id)
+  const { data: product, loading, error, reload } = useApiResource(
+    () => api.product(id),
+    [id],
+  )
   const { addItem } = useCart()
 
   const [quantity, setQuantity] = useState(1)
@@ -59,12 +40,24 @@ function ProductDetailsView({ id }) {
 
   useEffect(() => () => clearTimeout(resetTimer.current), [])
 
-  const related = useMemo(
-    () => (product ? relatedProducts(product) : []),
-    [product],
-  )
+  if (loading) {
+    return (
+      <section className="container section product-page">
+        <LoadingPanel title="Loading product" message="Fetching photos, specs and stock…" />
+      </section>
+    )
+  }
 
-  if (!product) {
+  if (error) {
+    const notFound = error.status === 404
+    if (!notFound) {
+      return (
+        <section className="container section product-page">
+          <ErrorPanel title="This product could not load" error={error} onRetry={reload} />
+        </section>
+      )
+    }
+
     return (
       <section className="container section product-page">
         <div className="card empty-state">
@@ -73,7 +66,7 @@ function ProductDetailsView({ id }) {
           </span>
           <h2>Product not found</h2>
           <p className="empty-state__text">
-            No product in the local catalogue matches{' '}
+            No product in the catalogue matches{' '}
             <span className="mono-inline">{id}</span>. It may have been renamed
             or removed.
           </p>
@@ -86,10 +79,15 @@ function ProductDetailsView({ id }) {
     )
   }
 
+  if (!product) {
+    return null
+  }
+
+  const related = product.related ?? []
   const group = getGroupForProduct(product)
   const stock = getStockStatus(product.stock)
-  const canAdd = product.stock > 0
-  const hasRating = typeof product.rating === 'number'
+  const canAdd = product.available && product.stock > 0
+  const hasRating = product.rating != null
   const maxQuantity = Math.max(1, product.stock)
   const lineTotal = product.price * quantity
 
@@ -153,7 +151,7 @@ function ProductDetailsView({ id }) {
                 aria-label={`Rated ${product.rating} out of 5 from ${product.reviews} reviews`}
               >
                 <Star size={16} fill="currentColor" aria-hidden="true" />
-                <strong>{product.rating.toFixed(1)}</strong>
+                <strong>{Number(product.rating).toFixed(1)}</strong>
                 <span>({product.reviews} reviews)</span>
               </span>
             )}
@@ -176,7 +174,7 @@ function ProductDetailsView({ id }) {
             className={`product-detail__stock product-detail__stock--${stock.tone}`}
           >
             <span className="stock-dot" aria-hidden="true" />
-            {stock.label}
+            {product.available ? stock.label : 'Unavailable'}
             {canAdd && (
               <span className="product-detail__stock-note">
                 Ships in 2–4 working days
@@ -211,7 +209,9 @@ function ProductDetailsView({ id }) {
                 ? 'Added to cart'
                 : canAdd
                   ? 'Add to cart'
-                  : 'Out of stock'}
+                  : product.available
+                    ? 'Out of stock'
+                    : 'Unavailable'}
             </button>
           </div>
 

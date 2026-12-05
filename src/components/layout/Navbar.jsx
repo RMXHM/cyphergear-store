@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { Cpu, Menu, ShoppingCart, X } from 'lucide-react'
+import { Cpu, Menu, ShieldCheck, ShoppingCart, UserRound, X } from 'lucide-react'
+import { useAuth } from '../../hooks/useAuth'
 import { useCart } from '../../hooks/useCart'
 
 const navLinks = [
@@ -12,6 +13,7 @@ const navLinks = [
 function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
   const { itemCount } = useCart()
+  const { user, loading } = useAuth()
 
   const closeMenu = () => setIsOpen(false)
 
@@ -51,6 +53,24 @@ function Navbar() {
         </nav>
 
         <div className="site-header__actions">
+          {!loading && (
+            <NavLink
+              to={user ? '/account' : '/login'}
+              className="account-link"
+              onClick={closeMenu}
+              aria-label={user ? `Account, ${user.name}` : 'Sign in'}
+            >
+              {user?.role === 'ADMIN' ? (
+                <ShieldCheck size={20} strokeWidth={2.2} aria-hidden="true" />
+              ) : (
+                <UserRound size={20} strokeWidth={2.2} aria-hidden="true" />
+              )}
+              <span className="account-link__label">
+                {user ? user.name.split(' ')[0] : 'Sign in'}
+              </span>
+            </NavLink>
+          )}
+
           <NavLink
             to="/checkout"
             className="cart-link"

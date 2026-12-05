@@ -17,12 +17,11 @@ import {
 } from 'lucide-react'
 import ProductCard from '../components/products/ProductCard'
 import { categoryIcons, fallbackCategoryIcon } from '../components/products/categoryIcons'
-import { products, getProductById } from '../data/products'
-import {
-  filterProducts,
-  formatPrice,
-  getGroupCounts,
-} from '../utils/catalog'
+import LoadingPanel from '../components/common/LoadingPanel'
+import ErrorPanel from '../components/common/ErrorPanel'
+import { api } from '../api/endpoints'
+import { useApiResource } from '../hooks/useApiResource'
+import { filterProducts, formatPrice } from '../utils/catalog'
 
 const collections = [
   {
@@ -82,11 +81,36 @@ const services = [
   },
 ]
 
-const groupCounts = getGroupCounts(products)
-const featuredProducts = products.filter((product) => product.featured).slice(0, 4)
-const spotlight = getProductById('forge-rtx-4070-super')
-
 function Home() {
+  const { data, loading, error, reload } = useApiResource(() => api.home(), [])
+
+  if (loading) {
+    return (
+      <div className="home">
+        <section className="hero hero--loading">
+          <LoadingPanel title="Loading the store" message="Fetching featured gear and categories…" />
+        </section>
+      </div>
+    )
+  }
+
+  if (error || !data) {
+    return (
+      <div className="home">
+        <section className="hero hero--loading">
+          <ErrorPanel
+            title="The store could not load"
+            error={error}
+            onRetry={reload}
+          />
+        </section>
+      </div>
+    )
+  }
+
+  const { featured, spotlight, groups, products } = data
+  const featuredProducts = (featured ?? []).slice(0, 4)
+
   return (
     <div className="home">
       <section className="hero" aria-labelledby="hero-title">
@@ -142,7 +166,7 @@ function Home() {
               </div>
             </div>
             <dl className="hero__specs">
-              {Object.entries(spotlight.specs)
+              {Object.entries(spotlight.specs ?? {})
                 .slice(0, 3)
                 .map(([label, value]) => (
                   <div key={label}>
@@ -180,7 +204,7 @@ function Home() {
         </div>
 
         <div className="category-grid">
-          {groupCounts.map((group) => {
+          {groups.map((group) => {
             const Icon = categoryIcons[group.id] ?? fallbackCategoryIcon
             return (
               <Link
@@ -215,11 +239,21 @@ function Home() {
           </Link>
         </div>
 
-        <div className="product-grid">
-          {featuredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        {featuredProducts.length > 0 ? (
+          <div className="product-grid">
+            {featuredProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        ) : (
+          <div className="card empty-state">
+            <h2>No featured products yet</h2>
+            <p>New gear is being added. Browse the full catalogue meanwhile.</p>
+            <Link to="/explore" className="btn btn--primary">
+              Explore products
+            </Link>
+          </div>
+        )}
       </section>
 
       <section className="forge-promo" aria-labelledby="forge-title">
@@ -272,7 +306,7 @@ function Home() {
             <strong>850 W · 180 W spare</strong>
           </div>
           <p className="forge-promo__note">
-            Checks run locally against the parts catalogue. No account needed.
+            Checks run against the live parts catalogue. No account needed.
           </p>
         </div>
       </section>

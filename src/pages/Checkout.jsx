@@ -16,16 +16,15 @@ import {
   Wrench,
 } from 'lucide-react'
 import QuantityStepper from '../components/cart/QuantityStepper'
+import StatusBadge from '../components/common/StatusBadge'
+import { api } from '../api/endpoints'
+import { useAuth } from '../hooks/useAuth'
 import { useCart } from '../hooks/useCart'
-import {
-  formatPrice,
-  getGroupForProduct,
-} from '../utils/catalog'
+import { formatPrice, getGroupForProduct } from '../utils/catalog'
 import {
   FREE_DELIVERY_THRESHOLD,
   MOROCCAN_CITIES,
   getDeliveryFee,
-  makeReference,
   validateCustomer,
 } from '../utils/checkout'
 import {
@@ -38,14 +37,6 @@ const STEPS = [
   { id: 'details', label: 'Delivery' },
   { id: 'review', label: 'Review' },
 ]
-
-const emptyCustomer = {
-  name: '',
-  phone: '',
-  city: '',
-  address: '',
-  notes: '',
-}
 
 function CartThumb({ item }) {
   const [failed, setFailed] = useState(false)
@@ -64,6 +55,33 @@ function CartThumb({ item }) {
   )
 }
 
+function orderPayload(items, customer) {
+  return {
+    customer: {
+      name: customer.name,
+      phone: customer.phone,
+      city: customer.city,
+      address: customer.address,
+      notes: customer.notes || undefined,
+    },
+    items: items.map((item) =>
+      item.isBuild
+        ? {
+            type: 'BUILD',
+            parts: (item.parts ?? []).map((part) => ({
+              productId: part.id,
+              quantity: 1,
+            })),
+          }
+        : {
+            type: 'PRODUCT',
+            productId: item.id,
+            quantity: item.quantity,
+          },
+    ),
+  }
+}
+
 function Checkout() {
   const {
     items,
@@ -73,11 +91,20 @@ function Checkout() {
     updateQuantity,
     clearCart,
   } = useCart()
+  const { user } = useAuth()
 
   const [step, setStep] = useState('cart')
-  const [customer, setCustomer] = useState(emptyCustomer)
+  const [customer, setCustomer] = useState(() => ({
+    name: user?.name ?? '',
+    phone: '',
+    city: '',
+    address: '',
+    notes: '',
+  }))
   const [errors, setErrors] = useState({})
   const [order, setOrder] = useState(null)
+  const [placing, setPlacing] = useState(false)
+  const [submitError, setSubmitError] = useState(null)
 
   const delivery = getDeliveryFee(subtotal)
   const total = subtotal + delivery
@@ -101,23 +128,31 @@ function Checkout() {
     }
   }
 
-  const handlePlaceOrder = () => {
-    const snapshot = {
-      reference: makeReference(),
-      customer: { ...customer },
-      items,
-      subtotal,
-      delivery,
-      total,
-      placedAt: new Date().toLocaleString('fr-MA', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      }),
-    }
+  const handlePlaceOrder = async () => {
+    if (placing) return
+    setPlacing(true)
+    setSubmitError(null)
 
-    setOrder(snapshot)
-    setStep('confirmed')
-    clearCart()
+    try {
+      const placed = await api.createOrder(orderPayload(items, customer))
+      setOrder(placed)
+      setStep('confirmed')
+      clearCart()
+    } catch (error) {
+      const fieldErrors = error?.fieldErrors ?? {}
+      const mapped = {}
+      Object.entries(fieldErrors).forEach(([key, message]) => {
+        mapped[key.replace(/^customer\./, '')] = message
+      })
+
+      if (Object.keys(mapped).length > 0) {
+        setErrors(mapped)
+        setStep('details')
+      }
+      setSubmitError(error)
+    } finally {
+      setPlacing(false)
+    }
   }
 
   const summary = useMemo(
@@ -151,17 +186,19 @@ function Checkout() {
   )
 
   if (step === 'confirmed' && order) {
+    const confirmedItems = order.items ?? []
     return (
       <section className="container section checkout-page">
         <div className="card order-confirmed">
           <span className="order-confirmed__icon" aria-hidden="true">
             <CircleCheck size={44} strokeWidth={1.8} />
           </span>
-          <p className="mono-label">Order placed</p>
+          <p className="mono-label">Order placed · <StatusBadge status={order.status} /></p>
           <h1>Thank you, {order.customer.name.split(' ')[0]}.</h1>
           <p className="order-confirmed__lead">
-            Your order is confirmed. Our team will call{' '}
+            Your order is saved and our team will call{' '}
             <strong>{order.customer.phone}</strong> to agree on a delivery time.
+            Payment is cash on delivery.
           </p>
 
           <p className="order-reference">
@@ -189,22 +226,23 @@ function Checkout() {
                 Delivery
               </h2>
               <p>
-                Estimated 2–4 working days.
+                Our team confirms the delivery window by phone.
                 <br />
-                {order.delivery === 0
+                {Number(order.deliveryFee) === 0
                   ? 'Free delivery.'
-                  : `Delivery ${formatPrice(order.delivery)}.`}
+                  : `Delivery ${formatPrice(order.deliveryFee)}.`}
               </p>
             </div>
           </div>
 
           <ul className="order-confirmed__items">
-            {order.items.map((item) => (
+            {confirmedItems.map((item) => (
               <li key={item.id}>
                 <span>
-                  {item.quantity} × {item.name}
+                  {item.quantity} ×{' '}
+                  {item.type === 'BUILD' ? 'Forge Lab Custom Build' : item.productName}
                 </span>
-                <strong>{formatPrice(item.price * item.quantity)}</strong>
+                <strong>{formatPrice(item.lineTotal)}</strong>
               </li>
             ))}
           </ul>
@@ -215,17 +253,23 @@ function Checkout() {
           </p>
 
           <p className="order-confirmed__note">
-            This is a demo checkout. No payment was taken and no order was sent
-            to a server.
+            This order is stored in the CYPHERGEAR database. No card details are
+            collected.
           </p>
 
           <div className="order-confirmed__actions">
             <Link to="/explore" className="btn btn--primary">
               Continue shopping
             </Link>
-            <Link to="/" className="btn btn--secondary">
-              Back to home
-            </Link>
+            {user ? (
+              <Link to="/account" className="btn btn--secondary">
+                View my orders
+              </Link>
+            ) : (
+              <Link to="/register" className="btn btn--secondary">
+                Create an account
+              </Link>
+            )}
           </div>
         </div>
       </section>
@@ -246,7 +290,7 @@ function Checkout() {
             {step === 'cart' &&
               'Check your items, adjust quantities and continue to delivery.'}
             {step === 'details' &&
-              'We only ask for what we need to deliver your order in Morocco.'}
+              'We only ask for what we need to deliver your order in Morocco. No account needed.'}
             {step === 'review' &&
               'One last look before you place the order. No payment is taken online.'}
           </p>
@@ -273,6 +317,15 @@ function Checkout() {
           ))}
         </ol>
       </header>
+
+      {submitError && step !== 'confirmed' && (
+        <div className="card error-panel error-panel--inline" role="alert">
+          <div className="error-panel__body">
+            <h2>Order not placed</h2>
+            <p>{submitError.message}</p>
+          </div>
+        </div>
+      )}
 
       {items.length === 0 ? (
         <div className="card empty-state">
@@ -493,6 +546,11 @@ function Checkout() {
                   onChange={(event) => updateField('notes', event.target.value)}
                   placeholder="Delivery instructions, preferred time, gift note…"
                 />
+                {errors.notes && (
+                  <p className="form-error" id="notes-error">
+                    {errors.notes}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -580,6 +638,7 @@ function Checkout() {
                 type="button"
                 className="btn btn--secondary"
                 onClick={() => setStep('details')}
+                disabled={placing}
               >
                 <ArrowLeft size={18} strokeWidth={2.4} aria-hidden="true" />
                 Back to delivery
@@ -588,9 +647,12 @@ function Checkout() {
                 type="button"
                 className="btn btn--primary"
                 onClick={handlePlaceOrder}
+                disabled={placing}
               >
-                Place order
-                <Check size={19} strokeWidth={2.6} aria-hidden="true" />
+                {placing ? 'Placing order…' : 'Place order'}
+                {!placing && (
+                  <Check size={19} strokeWidth={2.6} aria-hidden="true" />
+                )}
               </button>
             </div>
           </div>

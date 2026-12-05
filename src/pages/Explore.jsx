@@ -9,22 +9,19 @@ import {
   X,
 } from 'lucide-react'
 import ProductCard from '../components/products/ProductCard'
-import { categoryGroups, getCategoryGroupById } from '../data/categories'
-import { products } from '../data/products'
+import LoadingPanel from '../components/common/LoadingPanel'
+import ErrorPanel from '../components/common/ErrorPanel'
+import { api } from '../api/endpoints'
+import { useApiResource } from '../hooks/useApiResource'
 import {
   filterProducts,
   formatPrice,
   getBrands,
-  getGroupCounts,
   getPriceCeiling,
   sortOptions,
   sortProducts,
 } from '../utils/catalog'
 
-const brandOptions = getBrands(products)
-const groupCounts = getGroupCounts(products)
-const priceCeiling = getPriceCeiling(products)
-const validGroupIds = new Set(categoryGroups.map((group) => group.id))
 const validSortIds = new Set(sortOptions.map((option) => option.id))
 
 function readList(value) {
@@ -37,8 +34,44 @@ function readNumber(value) {
 }
 
 function Explore() {
+  const { data, loading, error, reload } = useApiResource(
+    () => Promise.all([api.products(), api.catalog()]),
+    [],
+  )
   const [searchParams, setSearchParams] = useSearchParams()
   const [filtersOpen, setFiltersOpen] = useState(false)
+
+  if (loading) {
+    return (
+      <section className="explore" aria-labelledby="explore-title">
+        <ExploreHeader />
+        <LoadingPanel title="Loading the catalogue" message="Fetching products, categories and brands…" />
+      </section>
+    )
+  }
+
+  if (error || !data) {
+    return (
+      <section className="explore" aria-labelledby="explore-title">
+        <ExploreHeader />
+        <ErrorPanel
+          title="The catalogue could not load"
+          error={error}
+          onRetry={reload}
+        />
+      </section>
+    )
+  }
+
+  const [products, catalog] = data
+  const groupCounts = catalog.groups
+  const brandOptions = getBrands(products)
+  const priceCeiling = Math.max(500, getPriceCeiling(products))
+  const validGroupIds = new Set(groupCounts.map((group) => group.id))
+  const brandCounts = products.reduce((counts, product) => {
+    counts[product.brand] = (counts[product.brand] ?? 0) + 1
+    return counts
+  }, {})
 
   const query = searchParams.get('q') ?? ''
   const groups = readList(searchParams.get('groups')).filter((id) =>
@@ -94,6 +127,9 @@ function Explore() {
     setSearchParams(new URLSearchParams(), { replace: true })
   }
 
+  const groupName = (id) =>
+    groupCounts.find((group) => group.id === id)?.name ?? id
+
   const activeChips = []
 
   if (query.trim()) {
@@ -107,7 +143,7 @@ function Explore() {
   groups.forEach((id) => {
     activeChips.push({
       key: `group-${id}`,
-      label: getCategoryGroupById(id)?.name ?? id,
+      label: groupName(id),
       onRemove: () => toggleGroup(id),
     })
   })
@@ -138,16 +174,7 @@ function Explore() {
 
   return (
     <section className="explore" aria-labelledby="explore-title">
-      <header className="explore__header">
-        <p className="page__eyebrow">Catalogue</p>
-        <h1 className="page__title" id="explore-title">
-          Explore the store
-        </h1>
-        <p className="page__lead">
-          PC components, peripherals, monitors and creator gear — all in one
-          place, with MAD pricing and live stock from the local catalogue.
-        </p>
-      </header>
+      <ExploreHeader productCount={products.length} />
 
       <div className="explore__toolbar card">
         <div className="search-field">
@@ -258,7 +285,7 @@ function Explore() {
                 />
                 <span>{brand}</span>
                 <span className="filter-option__count">
-                  {products.filter((product) => product.brand === brand).length}
+                  {brandCounts[brand] ?? 0}
                 </span>
               </label>
             ))}
@@ -383,6 +410,22 @@ function Explore() {
         </div>
       </div>
     </section>
+  )
+}
+
+function ExploreHeader({ productCount }) {
+  return (
+    <header className="explore__header">
+      <p className="page__eyebrow">Catalogue</p>
+      <h1 className="page__title" id="explore-title">
+        Explore the store
+      </h1>
+      <p className="page__lead">
+        PC components, peripherals, monitors and creator gear — all in one
+        place, with MAD pricing and live stock from the store database
+        {typeof productCount === 'number' ? ` (${productCount} products)` : ''}.
+      </p>
+    </header>
   )
 }
 

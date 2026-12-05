@@ -1,0 +1,32 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: cyphergear-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-cyphergear_root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-cyphergear}
+      MYSQL_USER: ${MYSQL_USER:-cyphergear}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-cyphergear_dev}
+    ports:
+      - "3307:3306"
+    volumes:
+      - cyphergear-mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "mysqladmin",
+          "ping",
+          "-h",
+          "localhost",
+          "-u",
+          "root",
+          "-p${MYSQL_ROOT_PASSWORD:-cyphergear_root}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  cyphergear-mysql-data:

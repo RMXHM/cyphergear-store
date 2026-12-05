@@ -11,17 +11,19 @@ import {
   Info,
   MemoryStick,
   PcCase,
+  Search,
   ShoppingCart,
+  SlidersHorizontal,
   Trash2,
   TriangleAlert,
   Wrench,
   Zap,
 } from 'lucide-react'
+import LoadingPanel from '../components/common/LoadingPanel'
+import ErrorPanel from '../components/common/ErrorPanel'
+import { api } from '../api/endpoints'
+import { useApiResource } from '../hooks/useApiResource'
 import { useCart } from '../hooks/useCart'
-import {
-  getComponentsByCategory,
-  partCategories,
-} from '../data/components'
 import { checkCompatibility } from '../utils/compatibility'
 import { createBuildItem } from '../utils/build'
 import { formatPrice } from '../utils/catalog'
@@ -37,37 +39,63 @@ const categoryIcons = {
   cooler: Fan,
 }
 
-const REQUIRED = new Set(['cpu', 'motherboard', 'ram', 'psu', 'case'])
+const SORTS = [
+  { id: 'price-asc', label: 'Price: low to high' },
+  { id: 'price-desc', label: 'Price: high to low' },
+  { id: 'name-asc', label: 'Name: A to Z' },
+]
+
+function flattenPart(part) {
+  // The compatibility engine reads flat keys (socket, tdp, …), while the API
+  // returns them nested under `compat`.
+  return { ...part, category: part.builderCategory, ...(part.compat ?? {}) }
+}
 
 function ForgeLab() {
+  const { data, loading, error, reload } = useApiResource(() => api.forgeLab(), [])
   const { addItem } = useCart()
   const [selected, setSelected] = useState({})
   const [budget, setBudget] = useState(20000)
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState('price-asc')
+  const [compatibleOnly, setCompatibleOnly] = useState(false)
   const [added, setAdded] = useState(false)
   const resetTimer = useRef(null)
 
   useEffect(() => () => clearTimeout(resetTimer.current), [])
 
+  const categories = data?.categories ?? []
+  const allParts = useMemo(
+    () => (data?.parts ?? []).map(flattenPart),
+    [data],
+  )
+
   const result = useMemo(() => checkCompatibility(selected), [selected])
   const total = useMemo(
-    () =>
-      Object.values(selected).reduce((sum, part) => sum + part.price, 0),
+    () => Object.values(selected).reduce((sum, part) => sum + Number(part.price), 0),
     [selected],
   )
 
-  const selectedParts = partCategories
+  const selectedParts = categories
     .map((category) => ({
       ...category,
       part: selected[category.id] ?? null,
     }))
     .filter((entry) => entry.part)
 
-  const missingLabels = partCategories
+  const missingLabels = categories
     .filter((category) => result.missing.includes(category.id))
     .map((category) => category.label)
 
+  const selectedAvailable = selectedParts.every(
+    ({ part }) => part.available !== false && part.stock > 0,
+  )
+
   const canAdd =
-    result.missing.length === 0 && result.status !== 'error' && selected.cpu
+    result.missing.length === 0 &&
+    result.status !== 'error' &&
+    Boolean(selected.cpu) &&
+    selectedAvailable
 
   const budgetRemaining = budget - total
   const budgetPercent =
@@ -75,6 +103,7 @@ function ForgeLab() {
   const overBudget = budget > 0 && total > budget
 
   const selectPart = (part) => {
+    if (part.available === false || part.stock <= 0) return
     setSelected((current) => ({ ...current, [part.category]: part }))
     setAdded(false)
   }
@@ -96,13 +125,69 @@ function ForgeLab() {
   const handleAddBuild = () => {
     if (!canAdd) return
 
-    const build = createBuildItem(selected, partCategories)
+    const build = createBuildItem(selected, categories)
     if (!build) return
 
     addItem(build)
     setAdded(true)
     clearTimeout(resetTimer.current)
     resetTimer.current = setTimeout(() => setAdded(false), 6000)
+  }
+
+  if (loading) {
+    return (
+      <section className="container section forge-page">
+        <LoadingPanel title="Loading Forge Lab" message="Fetching every builder part from the catalogue…" />
+      </section>
+    )
+  }
+
+  if (error || !data) {
+    return (
+      <section className="container section forge-page">
+        <ErrorPanel title="Forge Lab could not load" error={error} onRetry={reload} />
+      </section>
+    )
+  }
+
+  const availableParts = allParts.filter(
+    (part) => part.available !== false && part.stock > 0,
+  ).length
+
+  const matchesQuery = (part) => {
+    const term = query.trim().toLowerCase()
+    if (!term) return true
+    return [part.name, part.brand, ...Object.values(part.specs ?? {})]
+      .join(' ')
+      .toLowerCase()
+      .includes(term)
+  }
+
+  const optionsFor = (category) => {
+    const chosen = selected[category.id]
+    let options = allParts.filter(
+      (part) => part.category === category.id && matchesQuery(part),
+    )
+
+    options.sort((a, b) => {
+      if (sort === 'price-desc') return Number(b.price) - Number(a.price)
+      if (sort === 'name-asc') return a.name.localeCompare(b.name)
+      return Number(a.price) - Number(b.price)
+    })
+
+    if (compatibleOnly) {
+      options = options.filter((part) => {
+        if (chosen && chosen.id === part.id) return true
+        const candidate = checkCompatibility({ ...selected, [category.id]: part })
+        return !candidate.details.some((detail) => detail.severity === 'error')
+      })
+    }
+
+    if (chosen && !options.some((part) => part.id === chosen.id)) {
+      options = [chosen, ...options]
+    }
+
+    return options
   }
 
   return (
@@ -120,7 +205,10 @@ function ForgeLab() {
         <div className="forge-header__aside">
           <Wrench size={22} strokeWidth={2.1} aria-hidden="true" />
           <p>
-            {selectedParts.length} of {partCategories.length} parts selected
+            {selectedParts.length} of {categories.length} parts selected
+          </p>
+          <p className="forge-header__stock">
+            {availableParts} of {allParts.length} parts available
           </p>
           <button
             type="button"
@@ -134,11 +222,53 @@ function ForgeLab() {
         </div>
       </header>
 
+      <div className="forge-toolbar card">
+        <div className="search-field">
+          <Search size={19} strokeWidth={2.2} aria-hidden="true" />
+          <label htmlFor="forge-search" className="sr-only">
+            Search builder parts
+          </label>
+          <input
+            id="forge-search"
+            type="search"
+            value={query}
+            placeholder="Search parts by name, brand or spec…"
+            autoComplete="off"
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+
+        <label className="toolbar-field" htmlFor="forge-sort">
+          <span>Sort parts</span>
+          <select
+            id="forge-sort"
+            value={sort}
+            onChange={(event) => setSort(event.target.value)}
+          >
+            {SORTS.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="forge-toggle">
+          <input
+            type="checkbox"
+            checked={compatibleOnly}
+            onChange={(event) => setCompatibleOnly(event.target.checked)}
+          />
+          <SlidersHorizontal size={16} strokeWidth={2.2} aria-hidden="true" />
+          Compatible with current build
+        </label>
+      </div>
+
       <div className="forge-layout">
         <div className="forge-main">
-          {partCategories.map((category, index) => {
+          {categories.map((category, index) => {
             const Icon = categoryIcons[category.id] ?? Cpu
-            const options = getComponentsByCategory(category.id)
+            const options = optionsFor(category)
             const chosen = selected[category.id]
 
             return (
@@ -153,7 +283,7 @@ function ForgeLab() {
                   <div className="forge-step__heading">
                     <h2>
                       {category.label}
-                      {!REQUIRED.has(category.id) && (
+                      {!category.required && (
                         <span className="forge-step__optional">Optional</span>
                       )}
                     </h2>
@@ -164,7 +294,7 @@ function ForgeLab() {
                       </p>
                     ) : (
                       <p className="forge-step__chosen forge-step__chosen--empty">
-                        {REQUIRED.has(category.id)
+                        {category.required
                           ? 'Required for a complete build'
                           : 'Add it now or leave it for later'}
                       </p>
@@ -182,50 +312,89 @@ function ForgeLab() {
                   )}
                 </div>
 
-                <div className="forge-options">
-                  {options.map((part) => {
-                    const isSelected = chosen?.id === part.id
+                {options.length === 0 ? (
+                  <p className="forge-options__empty">
+                    {query.trim()
+                      ? 'No parts match this search in this category.'
+                      : compatibleOnly
+                        ? 'No compatible parts are available for this category with your current selection.'
+                        : 'No parts are available in this category yet.'}
+                  </p>
+                ) : (
+                  <div className="forge-options">
+                    {options.map((part) => {
+                      const isSelected = chosen?.id === part.id
+                      const unavailable = part.available === false || part.stock <= 0
+                      const candidate = isSelected
+                        ? result
+                        : checkCompatibility({ ...selected, [category.id]: part })
+                      const hasConflict = candidate.details.some(
+                        (detail) => detail.severity === 'error',
+                      )
 
-                    return (
-                      <button
-                        type="button"
-                        key={part.id}
-                        className={`forge-option${isSelected ? ' is-selected' : ''}`}
-                        onClick={() => selectPart(part)}
-                        aria-pressed={isSelected}
-                      >
-                        <span className="forge-option__top">
-                          <span className="forge-option__brand">
-                            {part.brand}
-                          </span>
-                          {isSelected && (
-                            <span className="forge-option__check">
-                              <Check
-                                size={15}
-                                strokeWidth={3}
-                                aria-hidden="true"
-                              />
-                              Selected
+                      return (
+                        <button
+                          type="button"
+                          key={part.id}
+                          className={`forge-option${
+                            isSelected ? ' is-selected' : ''
+                          }${unavailable ? ' is-unavailable' : ''}${
+                            !unavailable && hasConflict ? ' is-conflict' : ''
+                          }`}
+                          onClick={() => selectPart(part)}
+                          aria-pressed={isSelected}
+                          disabled={unavailable}
+                        >
+                          <span className="forge-option__top">
+                            <span className="forge-option__brand">
+                              {part.brand}
                             </span>
-                          )}
-                        </span>
-                        <span className="forge-option__name">{part.name}</span>
-                        <span className="forge-option__specs">
-                          {Object.entries(part.specs)
-                            .slice(0, 2)
-                            .map(([label, value]) => (
-                              <span key={label}>
-                                {label}: <strong>{value}</strong>
-                              </span>
-                            ))}
-                        </span>
-                        <span className="forge-option__price">
-                          {formatPrice(part.price)}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
+                            <span className="forge-option__flags">
+                              {unavailable && (
+                                <span className="forge-option__flag forge-option__flag--out">
+                                  Unavailable
+                                </span>
+                              )}
+                              {!unavailable && hasConflict && (
+                                <span className="forge-option__flag forge-option__flag--warn">
+                                  Incompatible
+                                </span>
+                              )}
+                              {!unavailable && !hasConflict && part.stock <= 5 && (
+                                <span className="forge-option__flag">
+                                  {part.stock} left
+                                </span>
+                              )}
+                              {isSelected && (
+                                <span className="forge-option__check">
+                                  <Check
+                                    size={15}
+                                    strokeWidth={3}
+                                    aria-hidden="true"
+                                  />
+                                  Selected
+                                </span>
+                              )}
+                            </span>
+                          </span>
+                          <span className="forge-option__name">{part.name}</span>
+                          <span className="forge-option__specs">
+                            {Object.entries(part.specs ?? {})
+                              .slice(0, 2)
+                              .map(([label, value]) => (
+                                <span key={label}>
+                                  {label}: <strong>{value}</strong>
+                                </span>
+                              ))}
+                          </span>
+                          <span className="forge-option__price">
+                            {formatPrice(part.price)}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
               </section>
             )
           })}
@@ -356,6 +525,8 @@ function ForgeLab() {
                 </span>
               ) : canAdd ? (
                 'All required parts are selected and compatible.'
+              ) : !selectedAvailable ? (
+                'One of your selected parts is unavailable. Remove it or pick another part.'
               ) : result.status === 'error' ? (
                 'Fix the compatibility issues above to add this build.'
               ) : (

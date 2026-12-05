@@ -1,6 +1,3 @@
-import { categoryGroups } from '../data/categories'
-import { products } from '../data/products'
-
 const priceFormatter = new Intl.NumberFormat('fr-FR', {
   maximumFractionDigits: 0,
 })
@@ -14,32 +11,24 @@ export const sortOptions = [
 ]
 
 export function formatPrice(value) {
-  return `${priceFormatter.format(Math.round(value))} MAD`
+  return `${priceFormatter.format(Math.round(Number(value) || 0))} MAD`
 }
 
 export function getGroupForProduct(product) {
-  return (
-    categoryGroups.find((group) => group.categories.includes(product.category)) ??
-    null
-  )
+  return product?.group ?? null
 }
 
-export function getGroupCounts(list = products) {
-  return categoryGroups.map((group) => ({
-    ...group,
-    count: list.filter((product) =>
-      group.categories.includes(product.category),
-    ).length,
-  }))
+export function getGroupCounts(groups = []) {
+  return groups
 }
 
-export function getBrands(list = products) {
+export function getBrands(list = []) {
   return [...new Set(list.map((product) => product.brand))].sort((a, b) =>
     a.localeCompare(b),
   )
 }
 
-export function getPriceCeiling(list = products, step = 500) {
+export function getPriceCeiling(list = [], step = 500) {
   if (list.length === 0) return 0
   const highest = Math.max(...list.map((product) => product.price))
   return Math.ceil(highest / step) * step
