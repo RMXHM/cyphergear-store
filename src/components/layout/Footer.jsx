@@ -11,7 +11,7 @@ function Footer() {
           <span>CYPHERGEAR</span>
         </div>
         <p className="site-footer__text">
-          Build better. Play harder. Frontend demo project.
+          Build better. Play harder. Gaming hardware, chosen with care.
         </p>
         <p className="site-footer__meta">
           &copy; {CURRENT_YEAR} CYPHERGEAR. All rights reserved.

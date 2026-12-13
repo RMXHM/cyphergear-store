@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".18"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs><ellipse cx="200" cy="268" rx="118" ry="12" fill="#171321" opacity=".10"/>
+    <rect x="62" y="120" width="276" height="16" rx="6" fill="#1b1727"/>
+    <rect x="62" y="120" width="276" height="5" rx="2" fill="#6d28d9"/>
+    <rect x="88" y="136" width="14" height="96" fill="#6f6a83"/>
+    <rect x="298" y="136" width="14" height="96" fill="#6f6a83"/>
+    <rect x="88" y="228" width="52" height="10" rx="5" fill="#8b86a0"/>
+    <rect x="260" y="228" width="52" height="10" rx="5" fill="#8b86a0"/>
+    <rect x="132" y="96" width="70" height="24" rx="4" fill="#2b2540"/>
+    <rect x="222" y="86" width="52" height="34" rx="4" fill="#2b2540"/></svg>

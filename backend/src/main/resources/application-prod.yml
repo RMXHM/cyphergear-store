@@ -1,0 +1,53 @@
+server:
+  # Render terminates TLS and forwards the original scheme/host.
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: true
+
+spring:
+  datasource:
+    # No development fallbacks: production must provide all three values.
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+      minimum-idle: ${DB_POOL_MIN_IDLE:1}
+      max-lifetime: ${DB_MAX_LIFETIME_MS:180000}
+      keepalive-time: ${DB_KEEPALIVE_MS:60000}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:10000}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: ${FLYWAY_BASELINE_ON_MIGRATE:false}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+app:
+  seed:
+    # Production is explicit opt-in for demo data. Admin creation is enabled
+    # but requires a strong ADMIN_PASSWORD on first startup.
+    catalog-enabled: ${SEED_CATALOG:false}
+    admin-enabled: ${SEED_ADMIN:true}
+    demo-customer-enabled: ${SEED_DEMO_CUSTOMER:false}
+    require-strong-admin-password: true
+  admin:
+    email: ${ADMIN_EMAIL}
+    password: ${ADMIN_PASSWORD:}
+  demo-customer:
+    email: ${DEMO_CUSTOMER_EMAIL:}
+    password: ${DEMO_CUSTOMER_PASSWORD:}
+
+logging:
+  level:
+    ma.cyphergear.store: INFO

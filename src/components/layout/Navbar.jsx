@@ -1,6 +1,14 @@
 import { useState } from 'react'
-import { NavLink } from 'react-router-dom'
-import { Cpu, Menu, ShieldCheck, ShoppingCart, UserRound, X } from 'lucide-react'
+import { NavLink, useNavigate } from 'react-router-dom'
+import {
+  Cpu,
+  Menu,
+  Search,
+  ShieldCheck,
+  ShoppingCart,
+  UserRound,
+  X,
+} from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { useCart } from '../../hooks/useCart'
 
@@ -10,12 +18,34 @@ const navLinks = [
   { to: '/forge-lab', label: 'Forge Lab' },
 ]
 
+// Mirrors the catalogue groups exposed by the API so the header can link
+// straight into a filtered Explore view.
+const categoryLinks = [
+  { id: 'pc-components', label: 'PC Components' },
+  { id: 'gaming-peripherals', label: 'Peripherals' },
+  { id: 'monitors', label: 'Monitors' },
+  { id: 'audio', label: 'Audio' },
+  { id: 'chairs-desks', label: 'Chairs & Desks' },
+  { id: 'streaming-creator', label: 'Creator Gear' },
+]
+
 function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
+  const [term, setTerm] = useState('')
+  const navigate = useNavigate()
   const { itemCount } = useCart()
   const { user, loading } = useAuth()
 
   const closeMenu = () => setIsOpen(false)
+
+  const submitSearch = (event) => {
+    event.preventDefault()
+    const query = term.trim()
+    if (!query) return
+    navigate(`/explore?q=${encodeURIComponent(query)}`)
+    setTerm('')
+    closeMenu()
+  }
 
   return (
     <header className="site-header">
@@ -28,6 +58,21 @@ function Navbar() {
             CYPHER<span className="brand__accent">GEAR</span>
           </span>
         </NavLink>
+
+        <form className="header-search" role="search" onSubmit={submitSearch}>
+          <label className="sr-only" htmlFor="header-search-input">
+            Search products
+          </label>
+          <Search size={17} strokeWidth={2.2} aria-hidden="true" />
+          <input
+            id="header-search-input"
+            type="search"
+            value={term}
+            onChange={(event) => setTerm(event.target.value)}
+            placeholder="Search components…"
+            autoComplete="off"
+          />
+        </form>
 
         <nav
           id="primary-navigation"
@@ -98,6 +143,23 @@ function Navbar() {
           </button>
         </div>
       </div>
+
+      <nav className="category-bar" aria-label="Product categories">
+        <div className="container category-bar__inner">
+          {categoryLinks.map((category) => (
+            <NavLink
+              key={category.id}
+              to={`/explore?groups=${category.id}`}
+              className="category-bar__link"
+            >
+              {category.label}
+            </NavLink>
+          ))}
+          <NavLink to="/explore" className="category-bar__link category-bar__link--all">
+            All products
+          </NavLink>
+        </div>
+      </nav>
     </header>
   )
 }

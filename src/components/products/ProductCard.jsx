@@ -2,12 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, ShoppingCart, Star } from 'lucide-react'
 import { useCart } from '../../hooks/useCart'
-import {
-  formatPrice,
-  getGroupForProduct,
-  getStockStatus,
-} from '../../utils/catalog'
-import { categoryIcons, fallbackCategoryIcon } from './categoryIcons'
+import { formatPrice, getStockStatus } from '../../utils/catalog'
+import { productArt } from './productArt'
 
 function ProductCard({ product }) {
   const { addItem } = useCart()
@@ -18,8 +14,6 @@ function ProductCard({ product }) {
 
   useEffect(() => () => clearTimeout(resetTimer.current), [])
 
-  const group = getGroupForProduct(product)
-  const FallbackIcon = categoryIcons[group?.id] ?? fallbackCategoryIcon
   const stock = getStockStatus(product.stock)
   const hasRating = typeof product.rating === 'number'
   const canAdd = product.stock > 0
@@ -43,12 +37,13 @@ function ProductCard({ product }) {
           tabIndex={-1}
         >
           <span className="product-card__fallback">
-            <span className="product-card__fallback-icon" aria-hidden="true">
-              <FallbackIcon size={34} strokeWidth={1.8} />
-            </span>
-            <span className="product-card__fallback-text">
-              {product.category}
-            </span>
+            <img
+              className="product-card__art"
+              src={productArt(product)}
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+            />
           </span>
           {product.image && !imageFailed && (
             <img

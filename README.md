@@ -8,6 +8,19 @@ categories, brands, orders) run against real persisted data.
 This repository started as a frontend-only Phase 2 project. The Spring Boot
 backend in `backend/` is the Phase 3 extension.
 
+## Deliverables
+
+| Deliverable | Location |
+| --- | --- |
+| UI/UX dossier (PDF, 13 pages) | `docs/CYPHERGEAR-UI-UX-Dossier.pdf` |
+| Final report: scope, tests, known gaps | `docs/FINAL-REPORT.md` |
+| Design file and interactive prototype | Penpot: `CYPHERGEAR — FINAL UX/UI PROJECT` (flow "Main journey: Home to confirmation") |
+| Reference screenshots | `docs/screenshots/` |
+| Application source | this repository |
+
+The Penpot file is the visual source of truth for the eight desktop screens; the
+React app implements that design system and the same purchase journey.
+
 ## Stack
 
 **Frontend**
@@ -51,6 +64,10 @@ process. Never commit real secrets.
 | `DEMO_CUSTOMER_EMAIL` / `DEMO_CUSTOMER_PASSWORD` | Demo customer seeded on first start | email default, password empty |
 | `UPLOAD_DIR` | Directory for uploaded product images | `uploads/products` |
 | `SESSION_COOKIE_SECURE` | Set to `true` behind HTTPS | `false` |
+| `SEED_CATALOG` | Seed the demo catalogue when the products table is empty | `true` |
+| `SEED_ADMIN` | Create the admin account when it is missing | `true` |
+| `SEED_DEMO_CUSTOMER` | Create the demo customer when it is missing | `true` |
+| `SEED_REQUIRE_STRONG_ADMIN` | Enforce the production password policy | `false` |
 
 The defaults in `compose.yaml` and `application.yml` are development-only. Change
 them for anything beyond local work. Spring Boot does not read `.env` by itself;
@@ -122,19 +139,28 @@ npm run preview
 ```
 
 A production deployment needs a reverse proxy that serves the built frontend and
-forwards `/api` and `/uploads` to Spring Boot.
+forwards `/api` and `/uploads` to Spring Boot. See [`DEPLOYMENT.md`](DEPLOYMENT.md)
+for the Vercel + Render + TiDB preparation, including `vercel.json`, the backend
+Dockerfile, the `prod` Spring profile, and Flyway migrations.
 
 ## Demo accounts
 
-The seeder creates these accounts when they are missing:
+The seeder creates these accounts when they are missing **and** a password is
+configured. It never generates or logs passwords.
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Admin | `ADMIN_EMAIL` (default `admin@cyphergear.ma`) | `ADMIN_PASSWORD`, or generated and logged |
-| Customer | `DEMO_CUSTOMER_EMAIL` (default `customer@cyphergear.ma`) | `DEMO_CUSTOMER_PASSWORD`, or generated and logged |
+| Admin | `ADMIN_EMAIL` (default `admin@cyphergear.ma`) | `ADMIN_PASSWORD` |
+| Customer | `DEMO_CUSTOMER_EMAIL` (default `customer@cyphergear.ma`) | `DEMO_CUSTOMER_PASSWORD` |
 
-No password is committed to this repository. Set the two passwords in `.env`
-before the first backend start if you want known development credentials.
+No password is committed to this repository. Set `ADMIN_PASSWORD` (and, if you
+want the demo customer, `DEMO_CUSTOMER_PASSWORD`) in `.env` before the first
+backend start. If a password is blank, the seeder logs a warning and skips that
+account instead of inventing one.
+
+In the `prod` profile the demo catalogue and demo customer are disabled by
+default, and `ADMIN_PASSWORD` must satisfy the strong-password policy when the
+admin account is first created.
 
 Customers can also register through the storefront. Guest checkout works without
 an account.

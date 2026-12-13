@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { ImageOff } from 'lucide-react'
 import { getGroupForProduct } from '../../utils/catalog'
 import { categoryIcons, fallbackCategoryIcon } from './categoryIcons'
+import { productArt } from './productArt'
 
 /**
  * Product gallery with a styled fallback for every missing photo.
@@ -37,16 +37,12 @@ function ProductGallery({ product }) {
     <div className="gallery">
       <div className="gallery__stage">
         <span className="gallery__fallback">
-          <span className="gallery__fallback-icon" aria-hidden="true">
-            <FallbackIcon size={56} strokeWidth={1.6} />
-          </span>
-          <span className="gallery__fallback-category">
-            {product.category}
-          </span>
-          <span className="gallery__fallback-note">
-            <ImageOff size={15} strokeWidth={2} aria-hidden="true" />
-            Product photo coming soon
-          </span>
+          <img
+            className="gallery__art"
+            src={productArt(product)}
+            alt=""
+            aria-hidden="true"
+          />
         </span>
 
         {showImage && (

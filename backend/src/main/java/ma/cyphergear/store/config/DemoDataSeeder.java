@@ -24,7 +24,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.security.SecureRandom;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -34,8 +33,6 @@ import java.util.Map;
 public class DemoDataSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DemoDataSeeder.class);
-    private static final char[] PASSWORD_ALPHABET =
-            "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789".toCharArray();
 
     private final ObjectMapper objectMapper;
     private final CategoryGroupRepository groupRepository;
@@ -44,6 +41,18 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+
+    @Value("${app.seed.catalog-enabled:true}")
+    private boolean catalogEnabled;
+
+    @Value("${app.seed.admin-enabled:true}")
+    private boolean adminEnabled;
+
+    @Value("${app.seed.demo-customer-enabled:true}")
+    private boolean demoCustomerEnabled;
+
+    @Value("${app.seed.require-strong-admin-password:false}")
+    private boolean requireStrongAdminPassword;
 
     @Value("${app.admin.email}")
     private String adminEmail;
@@ -78,14 +87,27 @@ public class DemoDataSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) throws Exception {
-        if (productRepository.count() == 0) {
-            seedCatalog();
+        if (catalogEnabled) {
+            if (productRepository.count() == 0) {
+                seedCatalog();
+            } else {
+                log.info("Catalogue already contains {} products; skipping product seed.", productRepository.count());
+            }
         } else {
-            log.info("Catalogue already contains {} products; skipping product seed.", productRepository.count());
+            log.info("Catalogue seeding is disabled.");
         }
 
-        ensureUser(adminEmail, adminPassword, "CYPHERGEAR Admin", Role.ADMIN, "admin");
-        ensureUser(demoCustomerEmail, demoCustomerPassword, "Demo Customer", Role.CUSTOMER, "customer");
+        if (adminEnabled) {
+            ensureUser(adminEmail, adminPassword, "CYPHERGEAR Admin", Role.ADMIN, "admin", requireStrongAdminPassword);
+        } else {
+            log.info("Admin account seeding is disabled.");
+        }
+
+        if (demoCustomerEnabled) {
+            ensureUser(demoCustomerEmail, demoCustomerPassword, "Demo Customer", Role.CUSTOMER, "customer", requireStrongAdminPassword);
+        } else {
+            log.info("Demo customer seeding is disabled.");
+        }
     }
 
     private void seedCatalog() throws Exception {
@@ -151,32 +173,73 @@ public class DemoDataSeeder implements ApplicationRunner {
                 data.groups().size(), data.categories().size(), data.brands().size(), data.products().size());
     }
 
-    private void ensureUser(String email, String configuredPassword, String name, Role role, String kind) {
-        if (email == null || email.isBlank() || userRepository.existsByEmailIgnoreCase(email)) {
+    private void ensureUser(
+            String email,
+            String configuredPassword,
+            String name,
+            Role role,
+            String kind,
+            boolean requireStrongPassword
+    ) {
+        if (email == null || email.isBlank()) {
+            log.info("No {} email is configured; skipping account creation.", kind);
             return;
         }
-        String password = configuredPassword == null || configuredPassword.isBlank()
-                ? generatePassword()
-                : configuredPassword;
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            return;
+        }
+        if (configuredPassword == null || configuredPassword.isBlank()) {
+            if (requireStrongPassword) {
+                throw new IllegalStateException(
+                        "A strong " + kind + " password must be configured before the account is created."
+                );
+            }
+            log.warn("Skipping {} account creation because no password is configured.", kind);
+            return;
+        }
+        if (requireStrongPassword && !isStrongPassword(configuredPassword)) {
+            throw new IllegalStateException(
+                    "The configured " + kind + " password does not meet the production strength policy "
+                            + "(minimum 12 characters, at least three character classes, no common words)."
+            );
+        }
 
         User user = new User();
         user.setName(name);
         user.setEmail(email.trim().toLowerCase(Locale.ROOT));
-        user.setPasswordHash(passwordEncoder.encode(password));
+        user.setPasswordHash(passwordEncoder.encode(configuredPassword));
         user.setRole(role);
         userRepository.save(user);
 
-        log.warn("Created demo {} account: {} / {}", kind, email, password);
-        log.warn("Change this password or set ADMIN_PASSWORD / DEMO_CUSTOMER_PASSWORD before a real deployment.");
+        log.info("Created the {} account for {}.", kind, email);
     }
 
-    private String generatePassword() {
-        SecureRandom random = new SecureRandom();
-        StringBuilder builder = new StringBuilder(14);
-        for (int index = 0; index < 14; index++) {
-            builder.append(PASSWORD_ALPHABET[random.nextInt(PASSWORD_ALPHABET.length)]);
+    private boolean isStrongPassword(String password) {
+        if (password.length() < 12) {
+            return false;
         }
-        return builder.toString();
+
+        int classes = 0;
+        if (password.chars().anyMatch(Character::isUpperCase)) {
+            classes++;
+        }
+        if (password.chars().anyMatch(Character::isLowerCase)) {
+            classes++;
+        }
+        if (password.chars().anyMatch(Character::isDigit)) {
+            classes++;
+        }
+        if (password.chars().anyMatch(character -> !Character.isLetterOrDigit(character))) {
+            classes++;
+        }
+        if (classes < 3) {
+            return false;
+        }
+
+        String normalized = password.toLowerCase(Locale.ROOT);
+        return !normalized.contains("password")
+                && !normalized.contains("changeme")
+                && !normalized.contains("cyphergear");
     }
 
     private <T> T require(Map<String, T> values, String key, String label) {

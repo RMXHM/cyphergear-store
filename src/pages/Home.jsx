@@ -20,6 +20,7 @@ import { categoryIcons, fallbackCategoryIcon } from '../components/products/cate
 import LoadingPanel from '../components/common/LoadingPanel'
 import ErrorPanel from '../components/common/ErrorPanel'
 import { api } from '../api/endpoints'
+import { productArt } from '../components/products/productArt'
 import { useApiResource } from '../hooks/useApiResource'
 import { filterProducts, formatPrice } from '../utils/catalog'
 
@@ -164,6 +165,9 @@ function Home() {
                 <p className="hero__spotlight-brand">{spotlight.brand}</p>
                 <h2>{spotlight.name}</h2>
               </div>
+            </div>
+            <div className="hero__spotlight-media" aria-hidden="true">
+              <img src={productArt(spotlight)} alt="" />
             </div>
             <dl className="hero__specs">
               {Object.entries(spotlight.specs ?? {})

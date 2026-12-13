@@ -67,6 +67,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/account/**").authenticated()
                         .anyRequest().permitAll())
+                .headers(headers -> headers.addHeaderWriter(new ApiCacheControlHeaderWriter()))
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
