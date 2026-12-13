@@ -32,6 +32,8 @@ spring:
       max-file-size: 2MB
       max-request-size: 3MB
 
+  
+
 app:
   upload-dir: ${UPLOAD_DIR:uploads/products}
   seed:
