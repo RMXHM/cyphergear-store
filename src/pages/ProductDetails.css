@@ -1,0 +1,75 @@
+/*
+ * Product Details page: styles added for this feature only.
+ * The page's base rules stay in src/index.css ("Product details" section).
+ * Uses the shared design tokens from :root in index.css.
+ */
+
+/* Savings label next to the previous price */
+.product-detail__saving {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border: 2px solid var(--color-success);
+  border-radius: 999px;
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.product-detail__price--unknown {
+  color: var(--color-text-muted);
+  font-size: 1.2rem;
+}
+
+/* Add to Cart feedback */
+.product-detail__success-note {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.product-detail__success-note a {
+  color: var(--color-primary);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* Shown when no onAddToCart callback has been connected */
+.product-detail__info-note {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+.product-detail__error-note {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+/* Specifications panel with no specs */
+.product-specs__empty {
+  padding: 0.75rem 0.9rem;
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-alt);
+  font-size: 0.88rem;
+}
+
+@media (max-width: 560px) {
+  /* The buy row stacks on phones: let the quantity field fill the full-width stepper */
+  .product-detail__qty .qty__input {
+    flex: 1 1 auto;
+    min-width: 56px;
+  }
+
+  /* Long spec values wrap instead of overflowing on small phones */
+  .product-detail__panels .spec-list__row {
+    flex-wrap: wrap;
+    gap: 0.15rem 1rem;
+  }
+
+  .product-detail__panels .spec-list dd {
+    overflow-wrap: anywhere;
+  }
+}
