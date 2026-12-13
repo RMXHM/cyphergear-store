@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---------- Build stage ----------
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM --platform=linux/arm64 maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /build
 
 # Resolve dependencies before copying sources so Docker can reuse this layer.
@@ -12,7 +12,7 @@ COPY backend/src ./src
 RUN mvn -B -q -DskipTests package
 
 # ---------- Runtime stage ----------
-FROM eclipse-temurin:21-jre-alpine
+FROM --platform=linux/arm64 eclipse-temurin:21-jre-alpine
 
 RUN addgroup -S app && adduser -S app -G app
 WORKDIR /app
