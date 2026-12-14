@@ -3,11 +3,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://REPLACE-WITH-RENDER-SERVICE.onrender.com/api/:path*"
+      "destination": "https://cyphergear-store-e8456.containers.snapdeploy.app/api/:path*"
     },
     {
       "source": "/uploads/:path*",
-      "destination": "https://REPLACE-WITH-RENDER-SERVICE.onrender.com/uploads/:path*"
+      "destination": "https://cyphergear-store-e8456.containers.snapdeploy.app/uploads/:path*"
     },
     {
       "source": "/(.*)",
