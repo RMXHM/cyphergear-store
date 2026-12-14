@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -23,6 +24,31 @@ import { api } from '../api/endpoints'
 import { productArt } from '../components/products/productArt'
 import { useApiResource } from '../hooks/useApiResource'
 import { filterProducts, formatPrice } from '../utils/catalog'
+
+/**
+ * Spotlight artwork: the SVG illustration sits underneath and the licensed
+ * photograph fades in over it. If the photo is missing, the illustration is
+ * still shown, so the hero never renders an empty box.
+ */
+function SpotlightMedia({ product }) {
+  const [failed, setFailed] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+
+  return (
+    <div className="hero__spotlight-media" aria-hidden="true">
+      <img className="hero__spotlight-art" src={productArt(product)} alt="" />
+      {product.image && !failed && (
+        <img
+          className={`hero__spotlight-photo${loaded ? ' is-loaded' : ''}`}
+          src={product.image}
+          alt=""
+          onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
+        />
+      )}
+    </div>
+  )
+}
 
 const collections = [
   {
@@ -166,9 +192,7 @@ function Home() {
                 <h2>{spotlight.name}</h2>
               </div>
             </div>
-            <div className="hero__spotlight-media" aria-hidden="true">
-              <img src={productArt(spotlight)} alt="" />
-            </div>
+            <SpotlightMedia product={spotlight} />
             <dl className="hero__specs">
               {Object.entries(spotlight.specs ?? {})
                 .slice(0, 3)

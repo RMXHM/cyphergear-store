@@ -1,65 +1,50 @@
-import { request } from './client'
-
-function queryString(params = {}) {
-  const search = new URLSearchParams()
-  Object.entries(params).forEach(([key, value]) => {
-    if (value === undefined || value === null || value === '') return
-    search.set(key, String(value))
-  })
-  const text = search.toString()
-  return text ? `?${text}` : ''
-}
+/**
+ * Frontend-only API surface.
+ *
+ * The store used to talk to a Spring Boot service through these helpers. They
+ * now resolve against the local, browser-persisted catalogue in
+ * `localStore.js`, so every page keeps the same call signature without a
+ * server, database or network request.
+ */
+import { localApi } from './localStore'
 
 export const api = {
-  health: () => request('/api/health'),
-  home: () => request('/api/home'),
-  catalog: () => request('/api/catalog'),
-  products: (params) => request(`/api/products${queryString(params)}`),
-  product: (id) => request(`/api/products/${encodeURIComponent(id)}`),
-  forgeLab: () => request('/api/forge-lab'),
+  health: () => localApi.health(),
+  home: () => localApi.home(),
+  catalog: () => localApi.catalog(),
+  products: (params) => localApi.products(params),
+  product: (id) => localApi.product(id),
+  forgeLab: () => localApi.forgeLab(),
 
-  csrf: () => request('/api/auth/csrf'),
-  me: () => request('/api/auth/me'),
-  login: (payload) => request('/api/auth/login', { method: 'POST', body: payload }),
-  register: (payload) => request('/api/auth/register', { method: 'POST', body: payload }),
-  logout: () => request('/api/auth/logout', { method: 'POST', body: {} }),
+  me: () => localApi.me(),
+  login: (payload) => localApi.login(payload),
+  register: (payload) => localApi.register(payload),
+  logout: () => localApi.logout(),
 
-  createOrder: (payload) => request('/api/orders', { method: 'POST', body: payload }),
-  accountOrders: () => request('/api/account/orders'),
-  accountOrder: (reference) => request(`/api/account/orders/${encodeURIComponent(reference)}`),
+  createOrder: (payload) => localApi.createOrder(payload),
+  accountOrders: () => localApi.accountOrders(),
+  accountOrder: (reference) => localApi.accountOrder(reference),
 
-  adminSummary: () => request('/api/admin/summary'),
-  adminProducts: () => request('/api/admin/products'),
-  adminProduct: (slug) => request(`/api/admin/products/${encodeURIComponent(slug)}`),
-  createProduct: (payload) => request('/api/admin/products', { method: 'POST', body: payload }),
-  updateProduct: (slug, payload) =>
-    request(`/api/admin/products/${encodeURIComponent(slug)}`, { method: 'PUT', body: payload }),
-  deleteProduct: (slug) =>
-    request(`/api/admin/products/${encodeURIComponent(slug)}`, { method: 'DELETE' }),
-  uploadProductImage: (slug, file) => {
-    const form = new FormData()
-    form.append('file', file)
-    return request(`/api/admin/products/${encodeURIComponent(slug)}/image`, {
-      method: 'POST',
-      body: form,
-    })
-  },
+  adminSummary: () => localApi.adminSummary(),
+  adminProducts: () => localApi.adminProducts(),
+  adminProduct: (slug) => localApi.adminProduct(slug),
+  createProduct: (payload) => localApi.createProduct(payload),
+  updateProduct: (slug, payload) => localApi.updateProduct(slug, payload),
+  deleteProduct: (slug) => localApi.deleteProduct(slug),
+  uploadProductImage: (slug, file) => localApi.uploadProductImage(slug, file),
 
-  adminCategories: () => request('/api/admin/categories'),
-  adminCategoryGroups: () => request('/api/admin/category-groups'),
-  createCategory: (payload) => request('/api/admin/categories', { method: 'POST', body: payload }),
-  updateCategory: (id, payload) =>
-    request(`/api/admin/categories/${id}`, { method: 'PUT', body: payload }),
-  deleteCategory: (id) => request(`/api/admin/categories/${id}`, { method: 'DELETE' }),
+  adminCategories: () => localApi.adminCategories(),
+  adminCategoryGroups: () => localApi.adminCategoryGroups(),
+  createCategory: (payload) => localApi.createCategory(payload),
+  updateCategory: (id, payload) => localApi.updateCategory(id, payload),
+  deleteCategory: (id) => localApi.deleteCategory(id),
 
-  adminBrands: () => request('/api/admin/brands'),
-  createBrand: (payload) => request('/api/admin/brands', { method: 'POST', body: payload }),
-  updateBrand: (id, payload) =>
-    request(`/api/admin/brands/${id}`, { method: 'PUT', body: payload }),
-  deleteBrand: (id) => request(`/api/admin/brands/${id}`, { method: 'DELETE' }),
+  adminBrands: () => localApi.adminBrands(),
+  createBrand: (payload) => localApi.createBrand(payload),
+  updateBrand: (id, payload) => localApi.updateBrand(id, payload),
+  deleteBrand: (id) => localApi.deleteBrand(id),
 
-  adminOrders: (params) => request(`/api/admin/orders${queryString(params)}`),
-  adminOrder: (id) => request(`/api/admin/orders/${id}`),
-  updateOrderStatus: (id, status) =>
-    request(`/api/admin/orders/${id}/status`, { method: 'PATCH', body: { status } }),
+  adminOrders: (params) => localApi.adminOrders(params),
+  adminOrder: (id) => localApi.adminOrder(id),
+  updateOrderStatus: (id, status) => localApi.updateOrderStatus(id, status),
 }

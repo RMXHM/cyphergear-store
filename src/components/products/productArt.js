@@ -1,15 +1,17 @@
 /**
  * Product artwork.
  *
- * The catalogue API ships photo paths under `/images/products/<id>.jpg`, but
- * those assets are not part of the repository. Rather than showing an empty
- * grey box, every product falls back to an original vector illustration that
- * matches its hardware type. The illustrations follow the design-system
- * palette and are intentionally abstract: they show the *kind* of product a
- * card represents, never a specific unverified model, colour or specification.
+ * Every product has a licensed photograph in `public/images/products/` when a
+ * suitable one exists, and always has an original vector illustration that
+ * matches its hardware type. The illustration is rendered underneath the photo
+ * and stays visible if the photo is missing or fails to load, so a card is
+ * never an empty grey box.
  *
- * Real photography can be dropped in later: when a product exposes a working
- * `image` URL the photo is layered on top of the artwork.
+ * Cards and galleries layer the photo over the artwork; products without a
+ * photo simply keep the illustration. The illustrations follow the
+ * design-system palette and are intentionally abstract: they show the *kind*
+ * of product a card represents, never a specific unverified model, colour or
+ * specification.
  */
 
 const BY_CATEGORY = {

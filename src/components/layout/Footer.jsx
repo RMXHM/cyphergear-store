@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Cpu } from 'lucide-react'
 
 const CURRENT_YEAR = new Date().getFullYear()
@@ -15,6 +16,10 @@ function Footer() {
         </p>
         <p className="site-footer__meta">
           &copy; {CURRENT_YEAR} CYPHERGEAR. All rights reserved.
+          <span className="site-footer__sep" aria-hidden="true">
+            ·
+          </span>
+          <Link to="/credits">Image credits</Link>
         </p>
       </div>
     </footer>

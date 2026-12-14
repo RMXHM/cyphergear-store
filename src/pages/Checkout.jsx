@@ -253,7 +253,7 @@ function Checkout() {
           </p>
 
           <p className="order-confirmed__note">
-            This order is stored in the CYPHERGEAR database. No card details are
+            This order is saved in this browser. No card details are
             collected.
           </p>
 

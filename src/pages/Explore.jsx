@@ -422,7 +422,7 @@ function ExploreHeader({ productCount }) {
       </h1>
       <p className="page__lead">
         PC components, peripherals, monitors and creator gear — all in one
-        place, with MAD pricing and live stock from the store database
+        place, with MAD pricing and live stock from the local catalogue
         {typeof productCount === 'number' ? ` (${productCount} products)` : ''}.
       </p>
     </header>

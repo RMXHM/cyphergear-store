@@ -69,7 +69,7 @@ function AdminDashboard() {
           <p className="admin-page__eyebrow">Overview</p>
           <h1>Store dashboard</h1>
           <p className="admin-page__lead">
-            Live totals from the CYPHERGEAR database. Revenue excludes cancelled
+            Live totals from the local catalogue. Revenue excludes cancelled
             orders.
           </p>
         </div>
